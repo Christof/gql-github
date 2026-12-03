@@ -203,10 +203,6 @@ td {
         /(?<!\]\()https:\/\/jira.anton-paar.com\/browse\/(.*?)(\s|$)/gs,
         "[$1](https://jira.anton-paar.com/browse/$1)"
       );
-    if (filtered.trim().match(this.descriptionRegex)[0] === null) {
-      return filtered;
-    }
-
     const match = filtered.match(this.descriptionRegex) || ["", ""];
 
     return match[1]?.trim() || "";
