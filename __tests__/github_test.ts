@@ -280,6 +280,78 @@ describe("Github", () => {
       expect(clientQueryMock).toHaveBeenCalled();
       expect(releases).toEqual(expectedReleases);
     });
+
+    it("handles releases without a tag", async () => {
+      clientQueryMock.mockReturnValue({
+        repository: {
+          releases: {
+            nodes: [{ tag: null, description: "untagged" }]
+          }
+        }
+      });
+      expect(await github.getReleases("repoName")).toEqual([
+        { tagName: "no tag", description: "untagged" }
+      ]);
+    });
+  });
+
+  describe("getPullRequestWithLabels", () => {
+    it.each([[[]], [[{ node: { name: "bug", color: "ff0000" } }]]])(
+      "maps PR fields and labels for edges %p",
+      async edges => {
+        clientQueryMock.mockReturnValue({
+          repository: {
+            pullRequest: {
+              title: "Title",
+              body: "Body",
+              bodyHTML: "<p>Body</p>",
+              labels: { edges }
+            }
+          }
+        });
+        expect(await github.getPullRequestWithLabels("repo", 42)).toEqual({
+          id: 42,
+          title: "Title",
+          body: "Body",
+          bodyHTML: "<p>Body</p>",
+          labels: edges.map(edge => edge.node)
+        });
+        expect(clientQueryMock.mock.calls[0][1]).toEqual({
+          owner: "owner",
+          repository: "repo",
+          number: 42
+        });
+      }
+    );
+  });
+
+  describe("loadTags", () => {
+    it.each([
+      [
+        [
+          { tagName: "v2_branch", description: "" },
+          { tagName: "v1", description: "" },
+          { tagName: "v0", description: "" }
+        ],
+        "v1"
+      ],
+      [[{ tagName: "v2_branch", description: "" }], undefined],
+      [[], undefined]
+    ])("chooses the first eligible release from %p", async (releases, tag) => {
+      const tags = [{ name: "v1" }];
+      const getTags = jest.spyOn(github, "getTags").mockResolvedValue(tags);
+      const getReleases = jest
+        .spyOn(github, "getReleases")
+        .mockResolvedValue(releases);
+      expect(await github.loadTags("repo")).toEqual({
+        repo: "repo",
+        tags,
+        lastMasterReleaseTag: tag,
+        github
+      });
+      expect(getTags).toHaveBeenCalledWith("repo");
+      expect(getReleases).toHaveBeenCalledWith("repo");
+    });
   });
 
   describe("getStats", function () {
