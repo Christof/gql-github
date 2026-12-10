@@ -8,17 +8,21 @@ module.exports = function (env = {}) {
   const isBuild = !!env.build;
   const isDev = !env.build;
   const isSourceMap = !!env.sourceMap || isDev;
+  const plugins = [
+    new HtmlWebpackPlugin({ title: "Stats", template: "./src/index.html" }),
+    new webpack.ProvidePlugin({ Buffer: ["buffer", "Buffer"] })
+  ];
+  if (env.dashboard) {
+    plugins.push(new DashboardPlugin());
+  }
   return {
     entry: "./src/index.tsx",
     output: {
       filename: "[name].js",
       chunkFilename: "[name].chunk.js",
-      path: __dirname + "/dist",
+      path: __dirname + "/dist"
     },
-    plugins: [
-      new DashboardPlugin(),
-      new HtmlWebpackPlugin({ title: "Stats", template: "./src/index.html" }),
-    ],
+    plugins,
 
     optimization: { splitChunks: { chunks: "all" } },
 
@@ -29,19 +33,21 @@ module.exports = function (env = {}) {
       // Add '.ts' and '.tsx' as resolvable extensions.
       extensions: [".ts", ".tsx", ".js", ".json"],
       modules: ["node_modules"],
-    },
-
-    node: {
-      fs: "empty",
+      fallback: {
+        assert: require.resolve("assert/"),
+        buffer: require.resolve("buffer/"),
+        fs: false,
+        path: require.resolve("path-browserify")
+      }
     },
 
     module: {
       rules: [
-        // All files with a '.ts' or '.tsx' extension will be handled by 'awesome-typescript-loader'.
+        // All files with a '.ts' or '.tsx' extension will be handled by 'ts-loader'.
         {
           test: /\.tsx?$/,
-          loader: "awesome-typescript-loader",
-          exclude: [/node_modules/, /__test__/],
+          loader: "ts-loader",
+          exclude: [/node_modules/, /__test__/]
         },
 
         // All output '.js' files will have any sourcemaps re-processed by 'source-map-loader'.
@@ -49,14 +55,14 @@ module.exports = function (env = {}) {
           enforce: "pre",
           test: /\.js$/,
           loader: "source-map-loader",
-          exclude: [/node_modules/, /__test__/],
-        },
-      ],
+          exclude: [/node_modules/, /__test__/]
+        }
+      ]
     },
 
     devServer: {
       port: 3000,
-      historyApiFallback: true,
-    },
+      historyApiFallback: true
+    }
   };
 };

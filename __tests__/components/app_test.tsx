@@ -192,6 +192,11 @@ describe("App", function () {
       component: "ReleaseNotesCreator",
       route: "/create-release-notes",
       title: "Create Release Notes"
+    },
+    {
+      component: "ChangelogCreator",
+      route: "/create-changelog",
+      title: "Create Changelog"
     }
   ].forEach(entry => {
     describe(entry.component, function () {
